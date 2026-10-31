@@ -1,0 +1,195 @@
+{
+    "version": 1,
+    "author": "Joao Paulo Dias",
+    "editor": "wokwi",
+    "parts": [
+        {
+            "type": "wokwi-breadboard",
+            "id": "bb1",
+            "top": -215,
+            "left": -65,
+            "attrs": {}
+        },
+        {
+            "type": "board-esp32-devkit-c-v4",
+            "id": "esp",
+            "top": 28,
+            "left": -365,
+            "attrs": {}
+        },
+        {
+            "type": "wokwi-mpu6050",
+            "id": "imu",
+            "top": -175,
+            "left": 370,
+            "attrs": {
+                "accelX": "0",
+                "accelY": "0",
+                "accelZ": "1",
+                "rotationX": "0",
+                "rotationY": "0",
+                "rotationZ": "0"
+            }
+        },
+        {
+            "type": "wokwi-slide-potentiometer",
+            "id": "gpsPosition",
+            "top": 221,
+            "left": -60.8,
+            "attrs": {
+                "value": "250",
+                "travelLength": "60"
+            }
+        },
+        {
+            "type": "wokwi-slide-potentiometer",
+            "id": "gpsSpeed",
+            "top": 221,
+            "left": 361.6,
+            "attrs": {
+                "value": "340",
+                "travelLength": "60"
+            }
+        }
+    ],
+    "connections": [
+        [
+            "esp:TX",
+            "$serialMonitor:RX",
+            "",
+            []
+        ],
+        [
+            "esp:RX",
+            "$serialMonitor:TX",
+            "",
+            []
+        ],
+        [
+            "esp:3V3",
+            "bb1:bp.1",
+            "red",
+            [
+                "v-48",
+                "h205",
+                "v25"
+            ]
+        ],
+        [
+            "esp:GND.1",
+            "bb1:bn.1",
+            "black",
+            [
+                "v118",
+                "h220",
+                "v-25"
+            ]
+        ],
+        [
+            "bb1:bp.48",
+            "imu:VCC",
+            "red",
+            [
+                "v-42",
+                "h-0.2",
+                "v-98.52"
+            ]
+        ],
+        [
+            "bb1:bn.48",
+            "imu:GND",
+            "black",
+            [
+                "v-48.5",
+                "h-0.2",
+                "v-102.02"
+            ]
+        ],
+        [
+            "esp:21",
+            "imu:SDA",
+            "green",
+            [
+                "v-354.4",
+                "h679.84"
+            ]
+        ],
+        [
+            "esp:22",
+            "imu:SCL",
+            "blue",
+            [
+                "v-316",
+                "h657.84",
+                "h31.6"
+            ]
+        ],
+        [
+            "gpsPosition:VCC",
+            "bb1:bp.11",
+            "red",
+            [
+                "v-62",
+                "h-18"
+            ]
+        ],
+        [
+            "gpsPosition:GND",
+            "bb1:bn.13",
+            "black",
+            [
+                "v-62.4",
+                "h-144.2"
+            ]
+        ],
+        [
+            "gpsPosition:SIG",
+            "esp:34",
+            "purple",
+            [
+                "v72",
+                "v92",
+                "h-672",
+                "v-336.8"
+            ]
+        ],
+        [
+            "gpsSpeed:VCC",
+            "bb1:bp.48",
+            "red",
+            [
+                "h9.6",
+                "v-115.2",
+                "h-172.6"
+            ]
+        ],
+        [
+            "gpsSpeed:GND",
+            "bb1:bn.50",
+            "black",
+            [
+                "v-115.2",
+                "h175.6"
+            ]
+        ],
+        [
+            "gpsSpeed:SIG",
+            "esp:35",
+            "orange",
+            [
+                "h-17",
+                "v148",
+                "h-88",
+                "v2",
+                "h-970.2",
+                "v-329.2"
+            ]
+        ]
+    ],
+    "serialMonitor": {
+        "convertEol": false,
+        "display": "always",
+        "newline": "crlf"
+    },
+    "dependencies": {}
+}
