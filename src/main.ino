@@ -9,12 +9,18 @@
 #include <Adafruit_Sensor.h>
 #include <TinyGPS++.h>
 
+#include <time.h>
+#include <sys/time.h>
+
 const char vehicleId[] = "FLEET_FORCE_01";
 
 const char wifiSsid[] = "Wokwi-GUEST";
 const char wifiPassword[] = "";
 
 const char apiUrl[] = "https://fleet-force-bff.joaopdias.dev.br/telemetry-ingestions";
+
+const char ntpServer1[] = "pool.ntp.org";
+const char ntpServer2[] = "time.google.com";
 
 const int gpsPositionPin = 34;
 const int gpsSpeedPin = 35;
@@ -50,14 +56,56 @@ float speedKmh = 0;
 float routeProgressPercent = 0;
 
 bool gpsValid = false;
+bool ntpConfigured = false;
+
+uint64_t readingTimestampMs = 0;
 
 unsigned long lastReadingMs = 0;
 unsigned long lastTelemetryMs = 0;
 
+bool isClockSynchronized()
+{
+    // Data mínima aceitável: 01/01/2024 UTC.
+    return time(nullptr) >= 1704067200;
+}
+
+uint64_t getTimestampMs()
+{
+    if (!isClockSynchronized())
+        return 0;
+
+    struct timeval tv;
+
+    if (gettimeofday(&tv, nullptr) != 0)
+        return 0;
+
+    return static_cast<uint64_t>(tv.tv_sec) * 1000ULL +
+           static_cast<uint64_t>(tv.tv_usec) / 1000ULL;
+}
+
+void initializeNtp()
+{
+    if (ntpConfigured)
+        return;
+
+    configTime(
+        0,
+        0,
+        ntpServer1,
+        ntpServer2);
+
+    ntpConfigured = true;
+
+    Serial.println("Sincronizacao NTP iniciada.");
+}
+
 void connectWifi()
 {
     if (WiFi.status() == WL_CONNECTED)
+    {
+        initializeNtp();
         return;
+    }
 
     Serial.print("Conectando ao WiFi");
 
@@ -85,6 +133,8 @@ void connectWifi()
 
     Serial.print("IP: ");
     Serial.println(WiFi.localIP());
+
+    initializeNtp();
 }
 
 void initializeMpu()
@@ -180,11 +230,28 @@ void readGps()
     readRealGps();
 }
 
+void readSensors()
+{
+    readMpu();
+    readGps();
+
+    readingTimestampMs = getTimestampMs();
+}
+
 String buildTelemetryPayload()
 {
     String payload;
 
     payload.reserve(500);
+
+    char timestampBuffer[24];
+
+    snprintf(
+        timestampBuffer,
+        sizeof(timestampBuffer),
+        "%llu",
+        static_cast<unsigned long long>(
+            readingTimestampMs));
 
     payload += "{";
 
@@ -193,7 +260,7 @@ String buildTelemetryPayload()
     payload += "\",";
 
     payload += "\"timestamp_ms\":";
-    payload += String(millis());
+    payload += timestampBuffer;
     payload += ",";
 
     payload += "\"location\":{";
@@ -260,6 +327,18 @@ void sendTelemetry()
     if (WiFi.status() != WL_CONNECTED)
     {
         Serial.println("POST ignorado: WiFi indisponivel.");
+        return;
+    }
+
+    if (!isClockSynchronized())
+    {
+        Serial.println("POST ignorado: aguardando sincronizacao NTP.");
+        return;
+    }
+
+    if (readingTimestampMs == 0)
+    {
+        Serial.println("POST ignorado: leitura sem timestamp valido.");
         return;
     }
 
@@ -336,28 +415,22 @@ void setup()
 
 void loop()
 {
-    unsigned long currentMs =
-        millis();
+    unsigned long currentMs = millis();
 
     if (
-        currentMs -
-            lastReadingMs >=
+        currentMs - lastReadingMs >=
         readingIntervalMs)
     {
-        lastReadingMs =
-            currentMs;
+        lastReadingMs = currentMs;
 
-        readMpu();
-        readGps();
+        readSensors();
     }
 
     if (
-        currentMs -
-            lastTelemetryMs >=
+        currentMs - lastTelemetryMs >=
         telemetryIntervalMs)
     {
-        lastTelemetryMs =
-            currentMs;
+        lastTelemetryMs = currentMs;
 
         sendTelemetry();
     }
