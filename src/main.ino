@@ -314,51 +314,48 @@ TelemetryClassification classifyTelemetry(
 {
     updateIdleState(currentMs);
 
-    if (accelerationX <= harshBrakingThreshold)
-    {
-        return {
-            "FRENAGEM_BRUSCA",
-            "DESGASTE_FREIOS_E_PNEUS",
-            true};
-    }
-
-    if (
-        fabsf(accelerationY) >=
-            harshCornerAccelerationThreshold ||
-        fabsf(rotationZ) >=
-            harshCornerRotationThreshold)
-    {
-        return {
-            "CURVA_BRUSCA",
-            "DESGASTE_PNEUS_E_RISCO",
-            true};
-    }
-
-    if (accelerationX >= harshAccelerationThreshold)
-    {
-        return {
-            "ACELERACAO_BRUSCA",
-            "AUMENTO_CONSUMO_E_DESGASTE",
-            true};
-    }
-
-    if (
-        gpsSpeedValid &&
-        speedKmh > speedLimitKmh)
-    {
-        return {
-            "EXCESSO_VELOCIDADE",
-            "AUMENTO_CONSUMO_E_RISCO",
-            true};
-    }
+    const bool isMoving =
+        gpsSpeedValid && speedKmh > idleSpeedThreshold;
 
     if (isProlongedIdling(currentMs))
-    {
         return {
             "MARCHA_LENTA_PROLONGADA",
             "COMBUSTIVEL_IMPRODUTIVO",
             true};
-    }
+
+    if (!isMoving)
+        return {
+            "NORMAL",
+            "SEM_INEFICIENCIA",
+            false};
+
+    if (accelerationX <= harshBrakingThreshold)
+        return {
+            "FRENAGEM_BRUSCA",
+            "DESGASTE_FREIOS_E_PNEUS",
+            true};
+
+    if (
+        fabsf(accelerationY) >=
+            harshCornerAccelerationThreshold &&
+        fabsf(rotationZ) >=
+            harshCornerRotationThreshold)
+        return {
+            "CURVA_BRUSCA",
+            "DESGASTE_PNEUS_E_RISCO",
+            true};
+
+    if (accelerationX >= harshAccelerationThreshold)
+        return {
+            "ACELERACAO_BRUSCA",
+            "AUMENTO_CONSUMO_E_DESGASTE",
+            true};
+
+    if (speedKmh > speedLimitKmh)
+        return {
+            "EXCESSO_VELOCIDADE",
+            "AUMENTO_CONSUMO_E_RISCO",
+            true};
 
     return {
         "NORMAL",
